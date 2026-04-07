@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PrimeVibe Ultra - Final Pure HTML</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #000; --text: #fff; --accent: #ff0000; --card: #121212; --gray: #222; }
+        body { background: var(--bg); color: var(--text); font-family: 'Roboto', sans-serif; margin: 0; overflow-x: hidden; }
+
+        /* Splash Screen (YouTube Style) */
+        #splash { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .splash-logo { font-size: 80px; color: red; margin-bottom: 20px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* Spinner (Gola Chakar) */
+        .spinner { width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Header */
+        .header { position: fixed; top: 0; width: 100%; background: #000; padding: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--gray); z-index: 1000; box-sizing: border-box; }
+        .main-container { padding: 75px 12px 20px; }
+
+        /* Video Grid */
+        .v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+        .v-card { background: var(--card); border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #1a1a1a; }
+        .v-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; cursor: pointer; }
+        .v-info { padding: 10px; font-size: 13px; font-weight: 500; height: 35px; overflow: hidden; }
+
+        /* Player Screen */
+        #player-layer { position: fixed; inset: 0; background: #000; z-index: 5000; display: none; flex-direction: column; overflow-y: auto; transition: 0.3s; }
+        #player-layer.mini { top: auto; left: auto; right: 10px; bottom: 80px; width: 180px; height: 110px; border-radius: 12px; border: 2px solid var(--accent); z-index: 9999; }
+        #player-layer.mini .p-actions, #player-layer.mini .rel-section { display: none !important; }
+
+        .video-sticky { position: sticky; top: 0; width: 100%; aspect-ratio: 16/9; background: #000; z-index: 5001; }
+        .p-actions { padding: 10px; display: flex; flex-direction: column; gap: 10px; background: #000; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn { flex: 1; min-width: 70px; padding: 10px; border: none; border-radius: 8px; font-weight: bold; color: white; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        /* Quality Selectors */
+        .quality-box { display: flex; gap: 5px; overflow-x: auto; padding: 5px 0; }
+        .q-tag { padding: 5px 10px; background: #333; border-radius: 5px; font-size: 10px; cursor: pointer; color: #fff; border: none; }
+        .q-active { background: red; }
+
+        /* Search Overlay */
+        #search-overlay { position: fixed; inset: 0; background: #000; z-index: 6000; display: none; flex-direction: column; padding: 15px; }
+        .search-bar { display: flex; gap: 10px; align-items: center; }
+        .input-box { flex: 1; background: var(--gray); border-radius: 25px; display: flex; align-items: center; padding: 5px 15px; }
+        #s-input { flex: 1; background: transparent; border: none; color: #fff; padding: 10px; outline: none; }
+
+        .close-mini { position: absolute; top: -5px; left: -5px; background: red; color: white; border-radius: 50%; width: 22px; height: 22px; display: none; align-items: center; justify-content: center; z-index: 10001; font-weight: bold; cursor: pointer; }
+        #player-layer.mini .close-mini { display: flex; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <i class="fab fa-youtube splash-logo"></i>
+        <h1 style="letter-spacing: 2px;">PRIME<span style="color:red">VIBE</span></h1>
+        <p style="color: #666; font-size: 14px;">Loading Ad-Free Experience...</p>
+    </div>
+
+    <div class="header">
+        <div onclick="goHome()" style="font-size:20px; font-weight:900; color:red; cursor: pointer;">PRIME<span style="color:white">VIBE</span></div>
+        <div style="display:flex; gap:15px; font-size:18px;">
+            <i class="fas fa-heart" onclick="showSaved()" style="cursor: pointer;"></i>
+            <i class="fas fa-search" onclick="openSearch()" style="cursor: pointer;"></i>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div id="main-grid" class="v-grid"></div>
+        <div class="spinner" id="main-loader"></div>
+        <div id="bottom-trigger" style="height:50px;"></div>
+    </div>
+
+    <div id="search-overlay">
+        <div class="search-bar">
+            <i class="fas fa-arrow-left" onclick="closeSearch()" style="cursor: pointer;"></i>
+            <div class="input-box">
+                <input type="text" id="s-input" placeholder="Search line or video..." onkeydown="if(event.key==='Enter') doSearch()">
+                <i class="fas fa-microphone" id="voice-btn" style="color:red; margin:0 10px; cursor: pointer;"></i>
+                <i class="fas fa-search" onclick="doSearch()" style="cursor: pointer;"></i>
+            </div>
+        </div>
+        <div class="spinner" id="search-loader"></div>
+        <div id="history-list" style="margin-top:20px; overflow-y:auto;"></div>
+    </div>
+
+    <div id="player-layer" onscroll="checkRelScroll()">
+        <div class="close-mini" onclick="fullyClosePlayer()">×</div>
+        <div class="video-sticky" id="vid-cont" onclick="maximizePlayer()">
+            <iframe id="v-frame" style="width:100%; height:100%;" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        </div>
+        <div class="p-actions">
+            <div class="quality-box">
+                <button class="q-tag" onclick="setQuality('tiny', event)">144p</button>
+                <button class="q-tag" onclick="setQuality('medium', event)">360p</button>
+                <button class="q-tag q-active" onclick="setQuality('hd720', event)">720p</button>
+                <button class="q-tag" onclick="setQuality('hd1080', event)">1080p</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn" style="background:#333;" onclick="minimizePlayer()"><i class="fas fa-compress"></i> Chhota</button>
+                <button class="btn" style="background:#444;" onclick="toggleMP3()" id="mp3-btn"><i class="fas fa-music"></i> MP3</button>
+                <a class="btn" style="background:#075e54; text-decoration:none;" id="dl-link" target="_blank"><i class="fas fa-download"></i> Save</a>
+            </div>
+        </div>
+        <div class="rel-section">
+            <div style="padding:15px; border-top:1px solid #222;"><b>Unlimited Milti-julti Videos:</b></div>
+            <div id="rel-grid" class="v-grid" style="padding:0 10px;"></div>
+            <div class="spinner" id="rel-loader"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = "https://iv.melmac.space/api/v1";
+        let mPage = 1, rPage = 1, curQuery = "trending?region=IN", activeVid = "", activeTitle = "";
+        let isLoading = false, isMP3 = false, isMini = false, curQual = "hd720";
+
+        // Splash screen and Init
+        window.onload = () => { 
+            setTimeout(() => { 
+                document.getElementById('splash').style.display = 'none'; 
+                loadVideos(); 
+                refreshHistory();
+            }, 2500); 
+        };
+
+        // Handle Back Button
+        window.onpopstate = () => {
+            if (document.getElementById('player-layer').style.display === 'flex' && !isMini) {
+                minimizePlayer();
+            } else if (document.getElementById('search-overlay').style.display === 'flex') {
+                closeSearch(false);
+            }
+        };
+
+        async function loadVideos(clear = false, isRel = false, isSearch = false) {
+            if(isLoading) return;
+            isLoading = true;
+            
+            const targetGrid = isRel ? 'rel-grid' : 'main-grid';
+            const loader = isSearch ? 'search-loader' : (isRel ? 'rel-loader' : 'main-loader');
+            document.getElementById(loader).style.display = 'block';
+
+            try {
+                const pg = isRel ? rPage : mPage;
+                const query = isRel ? activeTitle : curQuery;
+                const path = `search?q=${encodeURIComponent(query)}&page=${pg}&sort_by=relevance`;
+                
+                const res = await fetch(`${API}/${path}&type=video`);
+                const data = await res.json();
+                
+                if(clear) document.getElementById(targetGrid).innerHTML = "";
+                
+                data.forEach(v => {
+                    const div = document.createElement('div');
+                    div.className = 'v-card';
+                    div.innerHTML = `
+                        <img class="v-img" src="https://img.youtube.com/vi/${v.videoId}/mqdefault.jpg" onclick="openPlayer('${v.videoId}', '${v.title.replace(/'/g,"")}')">
+                        <div class="v-info" onclick="openPlayer('${v.videoId}', '${v.title.replace(/'/g,"")}')">${v.title}</div>
+                        <i class="fas fa-plus" style="position:absolute; top:5px; right:5px; background:rgba(0,0,0,0.6); padding:5px; border-radius:5px; color:white;" onclick="saveToFav('${v.videoId}', '${v.title.replace(/'/g,"")}')"></i>
+                    `;
+                    document.getElementById(targetGrid).appendChild(div);
+                });
+                if(isRel) rPage++; else mPage++;
+            } catch(e) { console.error(e); }
+            
+            isLoading = false;
+            document.getElementById(loader).style.display = 'none';
+        }
+
+        function openPlayer(id, title) {
+            activeVid = id; activeTitle = title; rPage = 1; isMini = false;
+            const p = document.getElementById('player-layer');
+            p.classList.remove('mini'); 
+            p.style.display = 'flex';
+            p.scrollTop = 0;
+            
+            setFrame(id, curQual);
+            document.getElementById('dl-link').href = `https://y2meta.app/en/youtube/${id}`;
+            
+            history.pushState({page: "player"}, ""); 
+            loadVideos(true, true);
+        }
+
+        function setFrame(id, q) {
+            document.getElementById('v-frame').src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&vq=${q}&modestbranding=1`;
+        }
+
+        function setQuality(q, e) {
+            curQual = q;
+            document.querySelectorAll('.q-tag').forEach(t => t.classList.remove('q-active'));
+            if(e) e.target.classList.add('q-active');
+            setFrame(activeVid, q);
+        }
+
+        function minimizePlayer() { isMini = true; document.getElementById('player-layer').classList.add('mini'); }
+        function maximizePlayer() { if(isMini) { isMini = false; document.getElementById('player-layer').classList.remove('mini'); } }
+        function fullyClosePlayer() { document.getElementById('v-frame').src = ""; document.getElementById('player-layer').style.display = 'none'; }
+
+        function toggleMP3() {
+            isMP3 = !isMP3;
+            document.getElementById('vid-cont').style.opacity = isMP3 ? "0.1" : "1";
+            document.getElementById('mp3-btn').style.background = isMP3 ? "blue" : "#444";
+        }
+
+        function doSearch() {
+            const q = document.getElementById('s-input').value;
+            if(!q) return;
+            curQuery = q; mPage = 1;
+            loadVideos(true, false, true).then(() => {
+                closeSearch();
+                refreshHistory();
+            });
+            let h = JSON.parse(localStorage.getItem('my_hist') || '[]');
+            if(!h.includes(q)) h.unshift(q);
+            localStorage.setItem('my_hist', JSON.stringify(h.slice(0,10)));
+        }
+
+        function openSearch() { document.getElementById('search-overlay').style.display = 'flex'; document.getElementById('s-input').focus(); history.pushState({page:"search"}, ""); }
+        function closeSearch(p=true) { document.getElementById('search-overlay').style.display='none'; if(p && window.history.state) history.back(); }
+        
+        function goHome() { 
+            curQuery = "trending?region=IN"; 
+            mPage = 1; 
+            window.scrollTo(0,0);
+            loadVideos(true); 
+        }
+
+        function checkRelScroll() { 
+            if(!isMini && document.getElementById('player-layer').scrollTop + window.innerHeight >= document.getElementById('player-layer').scrollHeight - 400) loadVideos(false, true); 
+        }
+
+        window.onscroll = () => { 
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 800) loadVideos(); 
+        };
+
+        // Voice Search Logic
+        if ('webkitSpeechRecognition' in window) {
+            const rec = new webkitSpeechRecognition();
+            rec.lang = 'hi-IN';
+            document.getElementById('voice-btn').onclick = () => rec.start();
+            rec.onresult = (e) => {
+                document.getElementById('s-input').value = e.results[0][0].transcript;
+                doSearch();
+            };
+        }
+
+        // Favorites and History
+        function saveToFav(id, title) {
+            let s = JSON.parse(localStorage.getItem('my_fav') || '[]');
+            if(!s.find(x => x.id === id)) {
+                s.push({id, title}); 
+                localStorage.setItem('my_fav', JSON.stringify(s));
+                alert("Saved to Hearts!");
+            }
+        }
+
+        function showSaved() {
+            let s = JSON.parse(localStorage.getItem('my_fav') || '[]');
+            if(s.length === 0) return alert("Favorites Empty!");
+            document.getElementById('main-grid').innerHTML = "";
+            s.forEach(v => {
+                const div = document.createElement('div');
+                div.className = 'v-card';
+                div.innerHTML = `<img class="v-img" src="https://img.youtube.com/vi/${v.id}/mqdefault.jpg" onclick="openPlayer('${v.id}', '${v.title}')"><div class="v-info">${v.title}</div>`;
+                document.getElementById('main-grid').appendChild(div);
+            });
+        }
+
+        function refreshHistory() {
+            let h = JSON.parse(localStorage.getItem('my_hist') || '[]');
+            let html = "";
+            h.forEach((t, i) => html += `<div class="hist-item"><span onclick="quickS('${t}')"><i class="fas fa-history"></i> ${t}</span><i class="fas fa-trash" onclick="delHist(${i})"></i></div>`);
+            document.getElementById('history-list').innerHTML = html;
+        }
+        function quickS(t) { document.getElementById('s-input').value = t; doSearch(); }
+        function delHist(i) { let h = JSON.parse(localStorage.getItem('my_hist') || '[]'); h.splice(i,1); localStorage.setItem('my_hist', JSON.stringify(h)); refreshHistory(); }
+    </script>
+</body>
+</html>
